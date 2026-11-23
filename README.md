@@ -16,6 +16,7 @@ src/
 └── m-explore-ros2/         외부 의존성 (frontier 탐색) — 저장소에 포함하지 않음, 설치 항목 참고
 
 semiH_web/                  위 ROS 2 스택을 실행/중지/모니터링하는 Streamlit 대시보드
+web_demo/                   semiH_web의 체험용 정적 데모 (Netlify 배포용, ROS 2 연결 없음)
 ```
 
 ## 로봇 스택 (`src/`)
@@ -60,6 +61,11 @@ frontier 탐색이 바로 실패하고 다시 시도하지 않습니다. 그래�
 위의 `ros2 launch`/`ros2 run` 프로세스를 감싸, 터미널 4~5개 대신 브라우저에서 스택을 시작·중지·
 모니터링할 수 있게 한 단일 페이지 Streamlit 앱입니다. `semiH_web`은 위 로봇 스택을 읽기만 하며,
 `src/` 아래 파일은 절대 수정하지 않습니다.
+
+> **체험용 데모**: https://semih-dashboard-demo.netlify.app — `web_demo/`의 정적 페이지로, ROS 2·Gazebo 없이
+> 같은 화면 구성과 상태 규칙(mode 누적, nav 미만에서 인식 노드 차단, HDF5 단일 실행 잠금)을 브라우저에서
+> 흉내 냅니다. PID·경과 시간은 가상 값이며, 실제 실행 모습은 데모 안의 녹화 영상으로 보여 줍니다.
+> 배포: `npx netlify-cli deploy --dir web_demo --prod --site semih-dashboard-demo`
 
 - **`core/process_manager.py`** — 작업/잠금 엔진. 실행 상태를 디스크의 `state/locks/*.json`에
   저장해(Streamlit 세션 상태만이 아니라) 페이지 새로고침이나 서버 재시작 뒤에도 유지됩니다.

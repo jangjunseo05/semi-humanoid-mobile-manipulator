@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>세미 휴머노이드 자율주행 제어 대시보드 — 체험용 데모</title>
+<meta name="description" content="Gazebo · SLAM · Nav2 · YOLO · 팔 뻗기 노드를 터미널 대신 웹에서 실행 · 중지 · 모니터링하는 ROS 2 제어 대시보드(semiH_web)의 체험용 데모">
+<link rel="icon" href="logo.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<aside class="sidebar">
+  <div class="brand"><img src="logo.png" alt="" width="32" height="32"><span>DAPIER</span></div>
+  <nav id="nav">
+    <a href="#control" data-page="control">🎛 제어판</a>
+    <a href="#guide" data-page="guide">📖 처음 사용 가이드</a>
+    <a href="#video" data-page="video">🎬 실제 실행 영상</a>
+  </nav>
+  <div class="side-foot">
+    <a href="https://github.com/jangjunseo05/semi-humanoid-mobile-manipulator" target="_blank" rel="noopener">GitHub 코드 ↗</a>
+  </div>
+</aside>
+
+<main>
+  <div class="banner info">🧪 <b>체험용 데모</b> — 실제 ROS 2 · Gazebo와 연결되어 있지 않습니다. 버튼을 누르면 실제 대시보드와 같은 상태 규칙
+    (mode 누적 · nav 미만에서 인식 노드 차단 · HDF5 단일 실행 잠금 · 저장 후 정지 안내)이 이 브라우저 안에서 동작하고, PID와 경과 시간은 가상 값입니다.
+    실제로 프로세스를 띄우고 끄는 모습은 <a href="#video">🎬 실제 실행 영상</a>에 있습니다. 실제 대시보드는 같은 화면 구성의 Streamlit 앱입니다(<a href="https://github.com/jangjunseo05/semi-humanoid-mobile-manipulator/tree/main/semiH_web" target="_blank" rel="noopener">코드</a>).</div>
+
+  <h1>세미 휴머노이드 자율주행</h1>
+  <p class="caption">semiH_ws(ROS 2 워크스페이스)를 감싸는 제어 대시보드 — 터미널 4~5개 대신 브라우저에서 시작 · 중지 · 모니터링합니다. semiH_ws 코드는 이 앱에서 수정되지 않습니다.</p>
+
+  <!-- 제어판 -->
+  <section id="page-control" class="page">
+    <div class="card"><div id="cta" class="card-head action">🚀 환경이 꺼져 있습니다 — 아래 '환경' 카드에서 mode를 먼저 선택해 시작하세요.</div></div>
+    <hr class="div">
+
+    <div class="card" id="env-card">
+      <div class="card-head action" id="env-head">🖥️ 환경 (Gazebo / SLAM / Nav2 / explore)</div>
+      <div id="env-body"></div>
+    </div>
+    <hr class="div">
+
+    <div class="card" id="rviz-card">
+      <div class="card-head action" id="rviz-head">🖼️ RViz — 지도 보기 / 목표 주기</div>
+      <details class="pop"><summary>설명</summary><p>지도, 로봇 위치, 라이다 스캔을 3D로 보여주는 뷰어이자 — Nav2에게 <b>목표 지점을 클릭으로 줄 수 있는 유일한 방법</b>입니다. <code>nav</code> mode는 목표가 있어야 움직이는데 <code>bringup.launch.py</code>가 RViz를 자동으로 켜주지 않아서 이 버튼을 따로 뒀습니다. 열리면 툴바의 'Set Goal' 아이콘을 누르고 지도 위에서 원하는 위치·방향으로 드래그하세요. <code>explore</code> mode처럼 로봇이 스스로 움직이는 경우엔 지켜보는 용도로만 써도 됩니다.</p></details>
+      <div id="rviz-body"></div>
+    </div>
+    <hr class="div">
+
+    <h2 class="plain">인식 · 수집</h2>
+    <div id="nodes"></div>
+    <hr class="div">
+
+    <details class="meta">
+      <summary>메타정보 (로그 경로 / 설정값 요약)</summary>
+      <h3>실행 중인 job의 로그 경로</h3>
+      <div id="logs"><p class="empty">실행 중인 job이 없습니다.</p></div>
+      <h3>config/settings.yaml 값 요약</h3>
+      <pre>workspace:
+  path: ~/semiH_ws
+  ros_setup_bash: /opt/ros/humble/setup.bash
+  install_setup_bash: ~/semiH_ws/install/setup.bash
+bringup:
+  default_headless: true
+dataset:
+  output_path: ~/semih_datasets
+perception:
+  yolo_model_path: ~/semiH_ws/models/semih_yolov8n_ft.pt
+logging:
+  web_log_dir: logs
+  job_log_dir: logs/jobs</pre>
+      <h3>이 화면 뒤에서 하는 일 (실제 앱)</h3>
+      <table>
+        <tr><th>모듈</th><th>역할</th></tr>
+        <tr><td><code>core/process_manager.py</code></td><td>실행 상태를 <code>state/locks/*.json</code>에 저장해 새로고침 · 서버 재시작 뒤에도 유지. <code>O_CREAT | O_EXCL</code> 원자적 파일 생성으로 중복 시작을 막고, 작업을 새 프로세스 그룹으로 띄운 뒤 <code>os.killpg</code>로 종료(SIGINT → 시간 초과 시 SIGKILL)해 셸을 거쳐 생긴 하위 프로세스(<code>ign gazebo</code> 등)까지 함께 정리</td></tr>
+        <tr><td><code>core/launch_runner.py</code></td><td><code>bringup.launch.py</code>의 네 mode를 감싸고 mode 값을 웹에서 검증(원래 launch 파일은 잘못된 값이면 조용히 <code>sim</code>으로 넘어감). RViz · <code>rqt_image_view</code> 실행 버튼 추가</td></tr>
+        <tr><td><code>core/node_runner.py</code></td><td>launch 파일이 없는 <code>ros2 run</code> 노드 4개를 시작 · 중지. <code>hdf5_collector</code>는 동시 실행 시 파일 이름 충돌로 데이터가 사라지는 것을 확인해 단일 실행 잠금, 나머지 3개는 여러 인스턴스 허용</td></tr>
+        <tr><td><code>monitoring/topic_watcher.py</code></td><td>위 두 모듈의 상태를 화면용 딕셔너리 하나로 합침 — 이 화면의 모든 카드가 이 값 하나로 그려짐</td></tr>
+      </table>
+    </details>
+  </section>
+
+  <!-- 처음 사용 가이드 -->
+  <section id="page-guide" class="page" hidden>
+    <h2 class="plain">처음 사용 가이드 — 자율주행 + 객체 인식까지</h2>
+    <p class="caption">아래 단계를 위에서부터 순서대로 진행하면 '제어판'의 버튼만으로 전체 파이프라인을 경험할 수 있습니다.</p>
+    <h3>1️⃣ 환경 켜기 — <code>nav</code> 또는 <code>explore</code></h3>
+    <ul>
+      <li><b><code>nav</code></b>: Gazebo + 지도 작성(SLAM) + 자율주행(Nav2)까지 켜지지만, <b>목표는 직접 줘야</b> 움직입니다(2단계 참고).</li>
+      <li><b><code>explore</code></b>: <code>nav</code>가 하는 것 전부 + <b>목표 없이 로봇이 스스로</b> 미탐색 영역을 찾아 돌아다니며 지도를 완성합니다.</li>
+      <li><code>sim</code>/<code>slam</code>은 그 이전 준비 단계라 이 목적에는 부족합니다 — 인식 · 수집 카드도 <code>nav</code> 이상이어야 열립니다.</li>
+    </ul>
+    <h3>2️⃣ (<code>nav</code>를 골랐다면) RViz로 목표 주기</h3>
+    <p>'RViz — 지도 보기 / 목표 주기' 카드에서 '🖼️ RViz 열기'를 누르면 별도 창이 뜹니다. 툴바의 <b>Set Goal</b> 아이콘을 누르고 지도 위에서 원하는 위치와 방향으로 드래그하면 로봇이 그쪽으로 경로를 계산해 이동합니다. <code>explore</code>를 골랐다면 이 단계는 건너뛰어도 됩니다.</p>
+    <h3>3️⃣ 인식 파이프라인 켜기 — 반드시 이 순서로</h3>
+    <ol>
+      <li><b>🔍 YOLO 인식</b> — 카메라 영상에서 물체를 탐지합니다. '인식 결과 창도 함께 열기'가 켜져 있으면 <code>/yolo/image_annotated</code>를 보여주는 rqt_image_view 창이 같이 뜹니다.</li>
+      <li><b>📐 3D 좌표 추출</b> — YOLO가 찾은 물체의 실제 3D 위치를 계산합니다.</li>
+      <li><b>🦾 팔 뻗기 (인식한 물체로 이동)</b> — 그 위치로 로봇 팔을 움직입니다.</li>
+    </ol>
+    <h3>4️⃣ (선택) 데이터로 남기기 — HDF5 수집</h3>
+    <p>카메라 / 깊이 / 관절 상태를 파일로 저장하고 싶다면 '💾 HDF5 데이터 수집'을 시작하세요. <b>저장이 끝나도 프로세스가 자동으로 꺼지지 않으니</b>, 저장 완료 경고가 뜨면 직접 정지 버튼을 눌러 종료하세요.</p>
+    <h3>✅ 다 됐다면</h3>
+    <p>RViz 창에는 로봇이 지도 위를 이동하는 모습이, YOLO 창에는 인식된 물체가, 물체가 팔 반경 안에 있다면 팔이 그쪽으로 움직이는 모습이 동시에 보이면 자율주행 + 객체 인식 파이프라인이 전부 정상 동작 중인 것입니다.</p>
+    <div class="banner info">막히는 부분이 있으면 '제어판'에서 해당 카드의 '설명'을 눌러 그 기능만의 상세 설명을 볼 수 있습니다.</div>
+  </section>
+
+  <!-- 실제 실행 영상 -->
+  <section id="page-video" class="page" hidden>
+    <h2 class="plain">실제 실행 영상</h2>
+    <p class="caption">체험용 데모와 달리, 아래는 실제 대시보드로 ROS 2 · Gazebo 프로세스를 띄우고 끈 녹화입니다.</p>
+    <div class="card">
+      <div class="card-head success">🎛 웹 대시보드로 환경 실행 → 주행 → 인식 노드 실행</div>
+      <video src="media/semih_dashboard_demo.mp4" poster="media/semih_dashboard_demo.png" controls muted playsinline preload="metadata"></video>
+      <p class="caption">SLAM+Nav2 환경 실행 → 주행 → 인식 노드 실행, 새로고침 후 상태 유지 · 중복 실행 방지 · 종료 시 Gazebo 창까지 정리 (Nav2 목표는 스크립트 전송, 대기 구간 컷, 구간별 배속 + 4배속)</p>
+    </div>
+    <div class="card">
+      <div class="card-head success">🦾 인식한 가방으로 다가가 팔 뻗기</div>
+      <video src="media/semih_reach_demo.mp4" poster="media/semih_reach_demo.png" controls muted playsinline preload="metadata"></video>
+      <p class="caption">멀리서 YOLO로 가방을 찾아 위치를 저장하고, 그 위치로 다가가 팔을 뻗어 가방에 접촉 — 오른쪽 위 접촉 센서 표시로 확인 (편집 없는 1회, 6배속, 오른쪽 검출 박스는 녹화 프레임에 같은 모델로 다시 그림)</p>
+    </div>
+  </section>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

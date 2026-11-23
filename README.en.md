@@ -15,6 +15,7 @@ src/
 └── m-explore-ros2/         External dependency (frontier exploration) — not vendored, see Setup
 
 semiH_web/                  Streamlit dashboard that launches/stops/monitors the ROS 2 stack above
+web_demo/                   Static try-it demo of semiH_web (for Netlify; no ROS 2 connection)
 ```
 
 ## Robot Stack (`src/`)
@@ -65,6 +66,11 @@ A single-page Streamlit app that wraps the `ros2 launch`/`ros2 run` processes ab
 so the stack can be started, stopped, and monitored from a browser instead of 4-5
 terminals. `semiH_web` only ever reads from the robot stack above — it never modifies
 files under `src/`.
+
+> **Try-it demo**: https://semih-dashboard-demo.netlify.app — a static page in `web_demo/` that mimics the same
+> layout and state rules (cumulative modes, perception nodes blocked below nav, single-instance HDF5 lock) in the
+> browser without ROS 2 or Gazebo. PIDs and elapsed times are simulated; real runs are shown in the recorded videos
+> inside the demo. Deploy: `npx netlify-cli deploy --dir web_demo --prod --site semih-dashboard-demo`
 
 - **`core/process_manager.py`** — job/lock engine. Persists run state to
   `state/locks/*.json` on disk (survives page reloads / server restarts, not just
