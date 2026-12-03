@@ -49,8 +49,8 @@ linear motion).
   detection becomes unreliable up close. In Gazebo, with a YOLOv8n fine-tuned on auto-labelled
   images of this world (`models/semih_yolov8n_ft.pt`, `tools/yolo_finetune/`), the arm touched
   the backpack in 10 of 10 runs from the same start pose (confirmed by a contact sensor on the
-  last arm link; backpack-only, confidence 0.2) and from all 9 tested start poses (90-270 deg
-  around the bag, 0.9-2.0 m). The pretrained YOLOv8n sees this bag as suitcase/umbrella from most
+  last arm link; backpack-only, confidence 0.2) and from the original pose plus all 8 other tested start poses
+  (90-270 deg around the bag, 0.9-2.0 m). The pretrained YOLOv8n sees this bag as suitcase/umbrella from most
   directions and only worked from the original pose (9/10 in an earlier run without the sensor).
   The fine-tuned model is specific to this world. No grasping. See `docs/usage_guide.md` section 4.
 
