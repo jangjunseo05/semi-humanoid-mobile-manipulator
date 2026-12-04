@@ -95,8 +95,8 @@ frontier 탐색이 바로 실패하고 다시 시도하지 않습니다. 그래�
    cd src && git clone https://github.com/robo-friends/m-explore-ros2.git  # frontier 탐색 의존성, 저장소에 포함하지 않음
    cd .. && colcon build
    ```
-2. **YOLO 가중치**: `yolov8n.pt`(Ultralytics YOLOv8n)를 워크스페이스 루트에 둡니다 —
-   `semiH_web/config/settings.yaml` → `yolo_model_path`에서 참조합니다.
+2. **YOLO 가중치**: 추가 학습한 `models/semih_yolov8n_ft.pt`가 저장소에 들어 있습니다.
+   `semiH_web/config/settings.yaml`의 `yolo_model_path`를 자신의 경로에 맞게 고쳐 주세요(사전학습 `yolov8n.pt`로 바꿔 쓸 수도 있습니다).
 3. **웹 대시보드**:
    ```bash
    cd semiH_web && pip install -r requirements.txt
